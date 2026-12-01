@@ -22,10 +22,4 @@ project.write_text(text)
 
 resolved = Path("source/iOS/DuckDuckGo-iOS.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
 if resolved.exists():
-    import json
-    packages = json.loads(resolved.read_text())
-    packages["pins"] = [
-        pin for pin in packages["pins"]
-        if pin.get("identity") != "native-apps-ducksans"
-    ]
-    resolved.write_text(json.dumps(packages, indent=2) + "\n")
+    resolved.unlink()
