@@ -1,0 +1,822 @@
+/* Auto-Restore Ready Sheet - Description */
+
+"auto.restore.ready.description" = "恢复您的同步备份会话, 以恢复您的书签、 密码和更多,或者继续新的设置 。";
+
+
+
+/* Auto-Restore Ready Sheet - Restore Button */
+
+"auto.restore.ready.restore.button" = "恢复同步备份( B)";
+
+
+
+/* Auto-Restore Ready Sheet - Scan Code Link */
+
+"auto.restore.ready.scan.code.link" = "继续设置";
+
+
+
+/* Auto-Restore Ready Sheet - Title */
+
+"auto.restore.ready.title" = "您的上一个同步备份会话已准备好 。";
+
+
+
+/* Auto-Restore Screen - Description */
+
+"auto.restore.screen.description" = "如果你重新安装DuckDuckGoapp,我们会问您是否想要恢复您关于这个设备的数据.";
+
+
+
+/* Auto-Restore Screen - Title */
+
+"auto.restore.screen.title" = "在 App Reinstall 上恢复";
+
+
+
+/* Auto-Restore Settings Row - Label */
+
+"auto.restore.settings.row.label" = "在 App Reinstall 上恢复";
+
+
+
+/* Auto-Restore Settings Row - Off */
+
+"auto.restore.settings.row.off" = "已关闭";
+
+
+
+/* Auto-Restore Settings Row - On */
+
+"auto.restore.settings.row.on" = "已开启";
+
+
+
+/* Standard Buttons - Back Button */
+
+"back.button" = "后退";
+
+
+
+/* Do not translate - stringsdict entry */
+
+"bookmarks.invalid.objects.present.description" = "书签.invalid.objects.present.description 页面存档备份,存于互联网档案馆.";
+
+
+
+/* Alert title for invalid bookmarks being filtered out of synced data */
+
+"bookmarks.invalid.objects.present.title" = "一些书签由于某些字段内容过长而未同步.";
+
+
+
+/* Camera View - Go to Settings Button */
+
+"camera.go.to.settings.button" = "转到设置";
+
+
+
+/* Camera View - Unavailable Title */
+
+"camera.is.unavailable.title" = "相机无法获取";
+
+
+
+/* Camera View - Permission Instructions */
+
+"camera.permission.instructions" = "请访问您的设备设置, 并允许此应用程序访问您的相机 。";
+
+
+
+/* Camera View - Permission Required */
+
+"camera.permission.required" = "需要相机权限";
+
+
+
+/* Standard Buttons - Cancel Button */
+
+"cancel.button" = "取消";
+
+
+
+/* Standard Buttons - Copy Button */
+
+"copy.button" = "复制";
+
+
+
+/* Do not translate - stringsdict entry */
+
+"credentials.invalid.objects.present.description" = "证书.无效.objects. present.description.";
+
+
+
+/* Alert title for invalid logins being filtered out of synced data */
+
+"credentials.invalid.objects.present.title" = "由于某些字段的内容过长,有些密码没有同步.";
+
+
+
+/* Do not translate - stringsdict entry */
+
+"creditcards.invalid.objects.present.description" = "信用卡.无效.objects. present.description 互联网档案馆的存檔,存档日期2013-12-22.";
+
+
+
+/* Alert title for invalid credit cards being filtered out of synced data */
+
+"creditCards.invalid.objects.present.title" = "由于某些领域内容过长,有些信用卡没有同步。";
+
+
+
+/* Standard Buttons - Done Button */
+
+"done.button" = "完成";
+
+
+
+/* Fetch Favicons Onboarding - Button Title */
+
+"fetch.favicons.onboarding.button.title" = "保持书签图标更新";
+
+
+
+/* Fetch Favicons Onboarding - Message */
+
+"fetch.favicons.onboarding.message" = "您是否想要此设备自动下载从您其他设备同步的任何新书签的图标 ?这将在书签同步时将下载到您的网络 。";
+
+
+
+/* Fetch Favicons Onboarding - Title */
+
+"fetch.favicons.onboarding.title" = "下载缺少的图标吗 ?";
+
+
+
+/* Standard Buttons - Not Now Button */
+
+"not.now.button" = "暂时不用";
+
+
+
+/* Button title for sync bookmarks limits exceeded warning to go to manage bookmarks */
+
+"prefrences.sync.bookmarks-limit-exceeded-action" = "管理书签";
+
+
+
+/* Button title for sync credentials limits exceeded warning to go to manage passwords */
+
+"prefrences.sync.credentials-limit-exceeded-action" = "管理密码...";
+
+
+
+/* Button title for sync credit cards limits exceeded warning to go to manage credit cards */
+
+"prefrences.sync.credit-cards-limit-exceeded-action" = "管理信用卡...";
+
+
+
+/* Recover Synced Data Sheet - Button */
+
+"recover.synced.data.sheet.button" = "恢复同步数据";
+
+
+
+/* Recover Synced Data Sheet - Description */
+
+"recover.synced.data.sheet.description" = "您需要设置 Sync& 备份时获得的恢复代码。您可能已经将其保存为您所使用的设备上的 PDF 。";
+
+
+
+/* Recover Synced Data Sheet - Title */
+
+"recover.synced.data.sheet.title" = "恢复您的同步数据";
+
+
+
+/* Recovering Data Sheet - Description */
+
+"recovering.data.description" = "重新连接以同步您的书签、 已保存的登录信息和其他设备 。";
+
+
+
+/* Recovering Data Sheet - Status */
+
+"recovering.data.status" = "正在连接...";
+
+
+
+/* Recovering Data Sheet - Title */
+
+"recovering.data.title" = "恢复数据";
+
+
+
+/* Remove Device View - Button */
+
+"remove.device.button" = "删除设备";
+
+
+
+/* Remove Device View - Message */
+
+"remove.device.message" = "\"%@\"将无法再访问您的同步数据 。";
+
+
+
+/* Remove Device View - Title */
+
+"remove.device.title" = "删除设备吗 ?";
+
+
+
+/* Button title to share link for downloading DuckDuckGo on other devices */
+
+"sync.get.other.devices.card.button.title" = "共享下载链接";
+
+
+
+/* Message before share link for downloading DuckDuckGo on other devices */
+
+"sync.get.other.devices.card.message" = "要下载DuckDuckGo在桌面或其他移动设备上,访问:";
+
+
+
+/* Title of card with share links for users to download DuckDuckGo on other devices */
+
+"sync.get.other.devices.card.title" = "获取DuckDuckGo在其它设备上与此设备同步";
+
+
+
+/* Title of screen with share links for users to download DuckDuckGo on other devices */
+
+"sync.get.other.devices.screen.title" = "获取DuckDuckGo";
+
+
+
+/* Message included when sharing a url via the system share sheet */
+
+"sync.get.other.devices.share.link.message" = "安装DuckDuckGo浏览器在您的设备上开始安全同步您的书签和自动填充数据:";
+
+
+
+/* Sync passcode required alert - button */
+
+"sync.passcode.required.alert.go.to.settings.button" = "转到设置";
+
+
+
+/* Sync passcode required alert - message */
+
+"sync.passcode.required.alert.message" = "使用同步备份需要设备密码.";
+
+
+
+/* Sync passcode required alert - title */
+
+"sync.passcode.required.alert.title" = "保护您的设备以使用同步备份( B)";
+
+
+
+/* Sync Settings - Recovery section header */
+
+"sync.settings.recovery.section.header" = "恢复";
+
+
+
+/* Body on the sync-setup prompt explaining the sync-another-device option */
+
+"sync.simplified.another.device.v2.body" = "我们将会帮助您同步您的设备。";
+
+
+
+/* Title on the sync-setup prompt asking whether to sync with another device or just this device */
+
+"sync.simplified.another.device.v2.title" = "用附近的电脑来同步这个设备.";
+
+
+
+/* Body on the sync-setup prompt explaining that the user can sync this device only and pair another device later */
+
+"sync.simplified.another.device.v3.body" = "现在没有其他设备吗? 仅同步此设备, 并在稍后与另一个设备同步 。";
+
+
+
+/* Title on the sync-setup prompt asking whether to sync with another device or just this device */
+
+"sync.simplified.another.device.v3.title" = "附近还有别的装置吗?";
+
+
+
+/* Caption displayed on 'auto-download bookmarks icons' toggle. */
+
+"sync.simplified.bookmarks.section.fetch-favicons.caption" = "从您的书签网站装入图标, 图标下载会暴露在您的网络中 。";
+
+
+
+/* Title of the toggle in the sync settings bookmarks section that loads icons for synced bookmarks */
+
+"sync.simplified.bookmarks.section.fetch-favicons.title" = "装入书签图标";
+
+
+
+/* Bookmarks section header in sync settings */
+
+"sync.simplified.bookmarks.section.header" = "书签";
+
+
+
+/* Caption displayed on 'unify favorites' toggle. */
+
+"sync.simplified.bookmarks.section.unified-favorites.caption" = "在移动和桌面上使用同一种最喜爱的书签.";
+
+
+
+/* Title of the toggle in the sync settings bookmarks section that shares favorites across devices */
+
+"sync.simplified.bookmarks.section.unified-favorites.title" = "通过设备共享优先级";
+
+
+
+/* Title shown when Sync setup is still waiting for the other device to finish */
+
+"sync.simplified.connecting.v2.check-other-device.title" = "检查你的其他设备。";
+
+
+
+/* Title shown on the connecting screen while Sync & Backup is being set up on this device */
+
+"sync.simplified.connecting.v2.title" = "同步备份在您的所有设备上被加密到端( B) 。";
+
+
+
+/* Sync settings 'Copy Recovery Code' button */
+
+"sync.simplified.copy.recovery.code.button" = "复制回收代码";
+
+
+
+/* Alert button that confirms turning off Sync & Backup and deleting the server data */
+
+"sync.simplified.delete.server.data.confirm.action" = "永久删除";
+
+
+
+/* Title of the alert confirming turning off Sync & Backup and deleting the server data */
+
+"sync.simplified.delete.server.data.confirm.title" = "您无法撤消此动作 。";
+
+
+
+/* Sync settings action button title to turn off sync and delete server data */
+
+"sync.simplified.delete.sync.data.button" = "关闭同步并删除服务器数据";
+
+
+
+/* Description on the device-added success screen explaining what the recovery code is for */
+
+"sync.simplified.device.added.v2.description" = "如果您无法访问您的设备,请使用此代码恢复您的数据 。请保持安全 。";
+
+
+
+/* Fallback subject used in the device-added success title when the current device's name is unavailable. Substituted as %@ in simplifiedDeviceAddedTitle. */
+
+"sync.simplified.device.added.v2.fallback.device.name" = "这个设备";
+
+
+
+/* Title on the success screen shown after a device joins Sync & Backup. %@ is the name of the current device that was just added. */
+
+"sync.simplified.device.added.v2.title" = "%@已添加到同步备份。";
+
+
+
+/* Sync settings 'Download Recovery Code' button */
+
+"sync.simplified.download.recovery.code.button" = "下载回收代码";
+
+
+
+/* Section header above the get-desktop-browser option in sync setup */
+
+"sync.simplified.download.section.header" = "下载";
+
+
+
+/* Button to download the recovery code on the recover-your-data screen */
+
+"sync.simplified.download.your.recovery.code.button" = "下载您的回收代码";
+
+
+
+/* Description shown when Sync & Backup is enabled (when AI chat sync is available) */
+
+"sync.simplified.enabled.header.message" = "您的书签,自动填充数据,以及Duck.ai聊天正在同步,并使用端到端加密进行备份.";
+
+
+
+/* Description shown when Sync & Backup is enabled */
+
+"sync.simplified.enabled.header.message.basic" = "您的书签和自动填充数据正与端到端加密同步 。";
+
+
+
+/* Sync & Backup screen title shown when Sync is enabled */
+
+"sync.simplified.enabled.header.title" = "DuckDuckGo正在同步";
+
+
+
+/* Label above the example sync code placeholder on the enter-code tab */
+
+"sync.simplified.enter.code.example.label" = "示例代码 :";
+
+
+
+/* First part of the enter-code instructions. %@ is replaced by the DuckDuckGo app name (e.g. “DuckDuckGo App”), shown with the DuckDuckGo icon before it. */
+
+"sync.simplified.enter.code.open.app" = "打开你另一个%@";
+
+
+
+/* Button to paste the sync code on the enter-code tab */
+
+"sync.simplified.enter.code.paste.button" = "粘贴同步代码";
+
+
+
+/* Second part of the enter-code instructions. **...** marks the parts shown in the primary text color. */
+
+"sync.simplified.enter.code.steps" = "转到**同步与备份**›**与其它设备同步**›**复制文本代码**.";
+
+
+
+/* Title on the enter-code tab of the scan screen */
+
+"sync.simplified.enter.code.title" = "输入同步代码 。";
+
+
+
+/* Row label to get the DuckDuckGo desktop browser */
+
+"sync.simplified.get.our.desktop.browser.title" = "获取我们的桌面浏览器";
+
+
+
+/* Sync setup row label to recover synced data using an existing recovery code */
+
+"sync.simplified.have.recovery.code.button" = "我有一个恢复代码";
+
+
+
+/* Description of the Sync & Backup feature */
+
+"sync.simplified.header.message.basic.v2" = "同步您的自动填充数据和书签, 并加密端到端DuckDuckGo应用软件。";
+
+
+
+/* Description of the Sync & Backup feature (when AI chat sync is available) */
+
+"sync.simplified.header.message.v2" = "同步并备份自动填充数据、书签和Duck.ai聊天, 端到端加密到您的整个DuckDuckGo应用软件。";
+
+
+
+/* Sync & Backup screen title */
+
+"sync.simplified.header.title" = "保留DuckDuckGo同步中";
+
+
+
+/* Footer caption shown under the Remove Device button on the manage device screen */
+
+"sync.simplified.manage.device.remove.footer" = "如果您删除了您的同步数据,此设备将无法访问 。";
+
+
+
+/* Footer caption shown under the Remove Device button on the manage device screen. Parameter is the device name */
+
+"sync.simplified.manage.device.remove.footer.named" = "\"%@\"将无法访问您在其他设备上的同步数据 。";
+
+
+
+/* Status label shown under a device name on the manage device screen when the device is synced */
+
+"sync.simplified.manage.device.status.synced" = "同步";
+
+
+
+/* Footer caption shown under the Sync & Backup This Device toggle on the manage this device screen */
+
+"sync.simplified.manage.device.turn.off.footer" = "如果关闭此设备,此设备将无法访问您的同步数据 。";
+
+
+
+/* Footer caption shown under the Sync This Device toggle on the manage this device screen. Parameter is the device name */
+
+"sync.simplified.manage.device.turn.off.footer.named" = "\"%@\"如果关闭, 将无法访问您在其他设备上的同步数据 。";
+
+
+
+/* My Devices section header shown when Sync & Backup is enabled */
+
+"sync.simplified.my.devices.section.header" = "我的设备";
+
+
+
+/* Section header above the recovery-code option in sync setup */
+
+"sync.simplified.recover.synced.data.section.header" = "恢复同步数据";
+
+
+
+/* Title shown on the connecting screen while a device's synced data is being recovered */
+
+"sync.simplified.recovering.data.v2.title" = "恢复数据";
+
+
+
+/* Label above the recovery code on the recover-your-data screen */
+
+"sync.simplified.recovery.code.label" = "回收代码";
+
+
+
+/* Description on the success screen shown after synced data has been recovered on this device */
+
+"sync.simplified.recovery.complete.v2.description" = "所有设备的端到端加密 。";
+
+
+
+/* Title on the success screen shown after synced data has been recovered on this device */
+
+"sync.simplified.recovery.complete.v2.title" = "启用同步备份( B)";
+
+
+
+/* Sync settings data recovery section footer. %@ is replaced with the URL. */
+
+"sync.simplified.recovery.section.footer" = "如果您无法访问此设备,请使用此代码恢复您的数据 。 同步备份数据在 18 个月后无法恢复 。 [Learn More] (Learn More)%@)";
+
+
+
+/* Confirmation alert button to remove a device from Sync & Backup */
+
+"sync.simplified.remove.device.confirm.action" = "移除";
+
+
+
+/* Confirmation alert message when removing a device from Sync & Backup. Parameter is the device name */
+
+"sync.simplified.remove.device.confirm.message" = "\"%@\"将无法再访问您的同步数据 。 书签、 自动填充数据和Duck.ai聊天会留在您的设备上 。";
+
+
+
+/* Confirmation alert title when removing a device from Sync & Backup. Parameter is the device name */
+
+"sync.simplified.remove.device.confirm.title" = "移除%@从同步备份吗( B) ?";
+
+
+
+/* Name of the DuckDuckGo app, inserted into the first enter-code and sync-code sheet instructions */
+
+"sync.simplified.scan-or-view-code.app.name" = "DuckDuckGo应用";
+
+
+
+/* Status text when connecting devices to sync */
+
+"sync.simplified.scan-or-view-code.connecting.status" = "正在连接...";
+
+
+
+/* Message of the reminder shown after the user copies the sync code. */
+
+"sync.simplified.scan-or-view-code.copy-confirmation.message" = "贴上密码后再回到这个设备.";
+
+
+
+/* Title of the reminder shown after the user copies the sync code. */
+
+"sync.simplified.scan-or-view-code.copy-confirmation.title" = "粘贴到您其他设备上的代码";
+
+
+
+/* Status text while verifying a pasted sync code */
+
+"sync.simplified.scan-or-view-code.paste.code.verifying" = "正在验证代码";
+
+
+
+/* Title of button to share a sync code */
+
+"sync.simplified.scan-or-view-code.share" = "共享代码";
+
+
+
+/* Button on the scan-QR tab that opens the app's iOS Settings so the user can allow camera access */
+
+"sync.simplified.scan.v2.camera.denied.button" = "更改权限";
+
+
+
+/* Message on the scan-QR tab when camera access is denied */
+
+"sync.simplified.scan.v2.camera.denied.message" = "要同步扫描 QR 代码, 需要相机权限 。";
+
+
+
+/* Title on the scan-QR tab when camera access is denied */
+
+"sync.simplified.scan.v2.camera.denied.title" = "DuckDuckGo需要访问您的相机。";
+
+
+
+/* Close button in the scan screen navigation bar */
+
+"sync.simplified.scan.v2.close.button" = "关闭";
+
+
+
+/* Name of the DuckDuckGo desktop app, inserted into the first scan-QR instruction (Open %@) */
+
+"sync.simplified.scan.v2.qr.app.name" = "DuckDuckGo用于桌面";
+
+
+
+/* Button on the scan-QR intro animation card that dismisses the card and reveals the camera scanner */
+
+"sync.simplified.scan.v2.qr.got.it.button" = "知道了";
+
+
+
+/* Heading overlaid on the camera on the scan-QR tab */
+
+"sync.simplified.scan.v2.qr.heading" = "扫描 QR 代码以同步 。";
+
+
+
+/* Scan-QR instructions. %@ is replaced by the DuckDuckGo desktop app name (e.g. “DuckDuckGo for Desktop”), shown with the DuckDuckGo icon before it. **...** marks the parts shown in the primary text color. \\n is a line break. */
+
+"sync.simplified.scan.v2.qr.instruction" = "已开启%@,\n转到**同步与备份**›**与其它设备同步**";
+
+
+
+/* First part of the scan-QR instructions. %@ is replaced by the DuckDuckGo desktop app name (e.g. “DuckDuckGo for Desktop”), shown with the DuckDuckGo icon before it. */
+
+"sync.simplified.scan.v2.qr.open.app" = "打开%@";
+
+
+
+/* Button on the scan-QR intro animation that dismisses the animation and reveals the camera */
+
+"sync.simplified.scan.v2.qr.ready.button" = "我准备好扫描了";
+
+
+
+/* Second part of the scan-QR instructions. **...** marks the parts shown in the primary text color. */
+
+"sync.simplified.scan.v2.qr.steps" = "继续去**同步与备份**›**与其它设备同步**";
+
+
+
+/* Segmented control tab title for entering a code */
+
+"sync.simplified.scan.v2.tab.enter.code" = "输入代码";
+
+
+
+/* Segmented control tab title for scanning a QR code */
+
+"sync.simplified.scan.v2.tab.scan.qr" = "扫描 QR";
+
+
+
+/* Status label shown next to the title when Sync & Backup is disabled */
+
+"sync.simplified.status.off" = "已关闭";
+
+
+
+/* Status label shown next to the title when Sync & Backup is enabled */
+
+"sync.simplified.status.on" = "已开启";
+
+
+
+/* Button to copy the text sync code on the sync-code sheet */
+
+"sync.simplified.sync.code.copy.button" = "复制文本代码";
+
+
+
+/* First part of the sync-code sheet instructions. %@ is replaced by the DuckDuckGo app name (e.g. “DuckDuckGo App”), shown with the DuckDuckGo icon before it. */
+
+"sync.simplified.sync.code.sheet.open.app" = "在另一个设备上打开%@";
+
+
+
+/* Second part of the sync-code sheet instructions. **...** marks the parts shown in the primary text color. */
+
+"sync.simplified.sync.code.sheet.scan" = "转到**同步与备份**›**与其它设备同步**并扫描此代码 :";
+
+
+
+/* Navigation title of the sheet that shows this device's sync QR code */
+
+"sync.simplified.sync.code.sheet.title" = "扫描或复制代码";
+
+
+
+/* Button on the sync-setup prompt to enable Sync & Backup on the current device only, without pairing another device */
+
+"sync.simplified.this.device.only" = "只同步此设备";
+
+
+
+/* Sync & Backup enabled / disabled toggle title, referring to the current device */
+
+"sync.simplified.toggle.title.this.device" = "同步此设备";
+
+
+
+/* Button on the turn off Sync & Backup sheet that turns off sync and deletes the server data */
+
+"sync.simplified.turn.off.sheet.delete.button" = "关闭并删除服务器数据";
+
+
+
+/* Message of the turn off Sync & Backup sheet when deleting server data is selected */
+
+"sync.simplified.turn.off.sheet.delete.message" = "使用同步备份的所有设备将被断开,您同步的数据将从服务器上删除 。";
+
+
+
+/* Toggle label on the turn off Sync & Backup sheet to also delete the synced data from the server */
+
+"sync.simplified.turn.off.sheet.delete.toggle" = "同时删除服务器数据吗 ?";
+
+
+
+/* Caption under the delete server data toggle on the turn off Sync & Backup sheet while the toggle is off */
+
+"sync.simplified.turn.off.sheet.delete.toggle.off.footer" = "关闭同步备份并删除服务器上的所有同步数据并关闭您的恢复代码 。";
+
+
+
+/* Caption under the delete server data toggle on the turn off Sync & Backup sheet while the toggle is on */
+
+"sync.simplified.turn.off.sheet.delete.toggle.on.footer" = "关闭同步备份并删除服务器上的同步数据 。";
+
+
+
+/* Title of the turn off Sync & Backup sheet when deleting server data is selected */
+
+"sync.simplified.turn.off.sheet.title" = "关闭同步备份( B) ?";
+
+
+
+/* Sync settings action button title that opens the options to turn off Sync & Backup */
+
+"sync.simplified.turn.off.sync.button" = "关闭同步备份( B)";
+
+
+
+/* Sync With Another Device sync setup button label */
+
+"sync.simplified.with.another.device.button" = "与其它设备同步";
+
+
+
+/* Sync & Backup Title */
+
+"sync.title" = "同步与备份";
+
+
+
+/* Data syncing unavailable warning message */
+
+"sync.warning.data.syncing.disabled" = "抱歉,但同步备份目前无法使用。请稍后再试 。";
+
+
+
+/* Data syncing unavailable warning message */
+
+"sync.warning.data.syncing.disabled.upgrade.required" = "抱歉,但此应用版本已无法使用同步备份。请更新 。DuckDuckGo至最新版本继续。";
+
+
+
+/* Title of the warning message */
+
+"sync.warning.sync.unavailable" = "同步备份无法使用( B)";
+
+
+
+/* Synced Devices - This Device Label */
+
+"synced.devices.this.device.label" = "此设备";
+
+
+
