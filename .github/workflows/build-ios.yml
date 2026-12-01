@@ -8,7 +8,7 @@ on:
       - ".github/workflows/build-ios.yml"
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,8 @@ jobs:
         run: |
           cp -R iOS/. source/iOS/
           python3 .github/scripts/prepare_project.py
+      - name: Show Xcode version
+        run: xcodebuild -version
       - name: Build for iPhone
         env:
           SKIP_STRINGS: "1"
