@@ -18,6 +18,9 @@ text = "".join(
 )
 if "native-apps-ducksans" in text:
     raise RuntimeError("Private font dependency remains")
+if text.count("${EXPANDED_CODE_SIGN_IDENTITY}") != 1:
+    raise RuntimeError("Expected GRDB signing script not found")
+text = text.replace("${EXPANDED_CODE_SIGN_IDENTITY}", "${EXPANDED_CODE_SIGN_IDENTITY:--}")
 project.write_text(text)
 
 resolved = Path("source/iOS/DuckDuckGo-iOS.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
