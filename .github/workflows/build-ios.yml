@@ -28,7 +28,7 @@ jobs:
         env:
           SKIP_STRINGS: "1"
         run: |
-          xcodebuild -quiet -project source/iOS/DuckDuckGo-iOS.xcodeproj \
+          xcodebuild -quiet -jobs 2 -project source/iOS/DuckDuckGo-iOS.xcodeproj \
             -scheme "iOS Browser" \
             -configuration Debug \
             -sdk iphoneos \
