@@ -5,3 +5,7 @@ evidence/
 *.xcuserstate
 dist/
 *.ipa
+*.p12
+*.mobileprovision
+*.p8
+*.keychain-db
