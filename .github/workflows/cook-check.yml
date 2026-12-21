@@ -1,0 +1,63 @@
+name: Cook first signing compatibility
+on:
+  push:
+    branches: [test/cook-first-sign]
+    paths: ['.github/workflows/cook-check.yml']
+permissions: {}
+jobs:
+  cook:
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - name: Check Cook v1.1 and bundled Mail plug-in
+        shell: bash
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          sw_vers -productVersion
+          uname -m
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-time 45 --retry 1 https://github.com/n3d1117/cook/releases/download/v1.1/cook.zip -o cook.zip
+          echo '045f0720ee5f4cab1896051e42ce87a892cc49304eb9e32a1ef24da2a7cc0826  cook.zip' | shasum -a 256 -c -
+          unzip -oq cook.zip
+          chmod u+x cook
+          file cook
+          python3 - <<'PY'
+          import os, pathlib, platform, plistlib, subprocess
+          info = plistlib.loads(pathlib.Path('CookMailPlugin.mailbundle/Contents/Info.plist').read_bytes())
+          keys = [k for k in info if k.startswith("Supported") and k.endswith("PluginCompatibilityUUIDs")]
+          print("Mail plug-in compatibility keys:", sorted(keys))
+          key = 'Supported' + '.'.join(platform.mac_ver()[0].split('.')[:2]) + 'PluginCompatibilityUUIDs'
+          print('Matching key:', key in keys)
+          print('Plugin installed:', any((p / 'Mail/Bundles/CookMailPlugin.mailbundle').exists()
+                for p in [pathlib.Path('/Library'), pathlib.Path.home() / 'Library']))
+          PY
+          ./cook --help > cook-help.txt
+          grep -i -E 'create_certificate|resign|anisette|2fa' cook-help.txt | head -15
+      - name: Probe certificate creation prerequisites without Apple credentials
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import subprocess, os, pathlib, sys
+          env = {k:os.environ[k] for k in ['PATH','HOME','TMPDIR'] if k in os.environ}
+          out = pathlib.Path('probe.p12')
+          code = "timeout"
+          try:
+              r = subprocess.run(['./cook','create_certificate','--output-p12',str(out.resolve())],
+                  timeout=25, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, stdin=subprocess.DEVNULL)
+              code=str(r.returncode)
+              response = r.stdout
+          except subprocess.TimeoutExpired as error:
+              response = error.stdout or b''
+          print('Cook exit:', code, 'Certificate produced:', out.exists())
+          for line in response.decode(errors='replace').splitlines()[:10]:
+              if any(word in line.lower() for word in ('mail', 'error', 'missing', 'recipe', 'anisette', 'logging in', 'credential')):
+                  print(line[:180])
+          if out.exists():
+              out.unlink()
+              sys.exit('Unexpected file in unsigned environment')
+          if code=='timeout':
+              sys.exit("Cook could not complete the pre-login Mail plugin handshake within 25 seconds")
+          if code != "0":
+              sys.exit("Cook did not issue a certificate. Check diagnostics above.")
+          PY
