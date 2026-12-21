@@ -1,0 +1,80 @@
+name: DawnLab free signing preflight
+on:
+  push:
+    branches: [test/macos-free-sign]
+    paths: ['.github/workflows/free-sign-check.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build a physical iPhone test bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers -productVersion
+          xcodebuild -version
+          xcodebuild -quiet -project DawnLab.xcodeproj -scheme DawnLab -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING=NO build
+          cd "$RUNNER_TEMP"
+          mkdir Payload
+          ditto build/Build/Products/Release-iphoneos/DawnLab.app Payload/DawnLab.app
+          zip -qry DawnLab.ipa Payload
+          test -s DawnLab.ipa
+      - name: Check isolated macOS signing CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --fail -sS --max-time 60 --retry 1 https://codeload.github.com/darkamenosa/sideload/zip/f014cf0254dc7b61133c5a676577f15b1cd42038 -o sideload.zip
+          unzip -qo sideload.zip
+          cd sideload-f014cf0254dc7b61133c5a676577f15b1cd42038
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install -q --only-binary=:all: requests cryptography pyobjc-core truststore pytest
+          export PYTHONPATH="$PWD/src"
+          python -c 'from sideload.cli import main; raise SystemExit(main())' sign --help > "$RUNNER_TEMP/help.txt"
+          echo "PASS sideload CLI on macOS"
+          python - <<'PY'
+          import os, pathlib, sys, subprocess
+          from sideload import cli
+          ipa=pathlib.Path(os.environ['RUNNER_TEMP'])/'DawnLab.ipa'
+          app=cli.ipa_mod.extract_ipa(ipa)
+          assert app.main_bundle.bundle_identifier == 'com.cheeqilu.dawnlab'
+          print('PASS sideload parsed DawnLab device IPA')
+          p=subprocess.run([sys.executable,'-c','from sideload.cli import main;raise SystemExit(main())','sign',str(ipa)],stdin=subprocess.DEVNULL,capture_output=True)
+          print('No-account check exit:',p.returncode)
+          assert p.returncode==3 and b'auth login' in p.stderr + p.stdout
+          print('PASS no signing attempt without a user session')
+          PY
+      - name: Test native login prerequisite without an Apple ID
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/sideload-f014cf0254dc7b61133c5a676577f15b1cd42038"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          export PYTHONPATH="$PWD/src"
+          python - <<'PY'
+          import subprocess, sys
+          check = """from sideload.apple.anisette import AnisetteProvider
+          try:
+              result=AnisetteProvider().get_anisette()
+              if not result: raise RuntimeError()
+          except Exception as exc:
+              print(type(exc).__name__)
+              raise SystemExit(1)
+          """
+          p=subprocess.run([sys.executable,'-c',check],stdin=subprocess.DEVNULL,capture_output=True,timeout=30)
+          print('Native prerequisite exit:',p.returncode)
+          if p.returncode:
+              error=p.stdout.decode(errors='ignore').strip()
+              if error in ('AnisetteError','ImportError','RuntimeError','ModuleNotFoundError','AttributeError'):
+                  print(error)
+              sys.exit("macOS native prerequisite unavailable")
+          print('PASS native provider ready. No login or Apple signing was performed.')
+          PY
