@@ -66,9 +66,9 @@ test -x "$release/DawnLab"
 test -d "$release/Metadata.appintents"
 test -s "$release/Demo/tone.m4a"
 test ! -f "$release/embedded.mobileprovision"
-xcrun lipo -verify_arch arm64 "$release/DawnLab"
+xcrun lipo "$release/DawnLab" -verify_arch arm64
 xcrun vtool -show-build "$release/DawnLab" | tee evidence/platform.txt
-grep -Eq 'platform IOS$' evidence/platform.txt
+grep -Eiq 'platform[[:space:]]+ios[[:space:]]*$' evidence/platform.txt
 mkdir -p "$tmp/package/Payload" dist
 ditto "$release" "$tmp/package/Payload/DawnLab.app"
 ipa="$PWD/dist/DawnLab-0.1-unsigned.ipa"
