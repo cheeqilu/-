@@ -33,6 +33,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP"
           curl --proto '=https' --fail -sS --max-time 60 --retry 1 https://codeload.github.com/darkamenosa/sideload/zip/f014cf0254dc7b61133c5a676577f15b1cd42038 -o sideload.zip
+          echo '39471aa1c310aab55e06b4462bceef38109f0eeb62eb45bff8febf9d42fe25e8  sideload.zip' | shasum -a 256 -c -
           unzip -qo sideload.zip
           cd sideload-f014cf0254dc7b61133c5a676577f15b1cd42038
           python3.12 -m venv "$RUNNER_TEMP/venv"
@@ -78,3 +79,13 @@ jobs:
               sys.exit("macOS native prerequisite unavailable")
           print('PASS native provider ready. No login or Apple signing was performed.')
           PY
+      - name: Rehearse first signing with a simulated Apple team and device
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp ci/test_cloud_sign.py "$RUNNER_TEMP/sideload-f014cf0254dc7b61133c5a676577f15b1cd42038/tests/test_cloud_sign.py"
+          cd "$RUNNER_TEMP/sideload-f014cf0254dc7b61133c5a676577f15b1cd42038"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          export PYTHONPATH="$PWD/src"
+          python -m pytest -q -v --tb=short tests/test_cloud_sign.py tests/test_cli.py::test_auth_login_flow tests/test_cli.py::test_sign_missing_session_exits_3 tests/test_cli.py::test_fresh_profile_without_the_current_certificate_is_rejected
+          echo 'PASS simulated team and devices, macOS ad-hoc signing only. No Apple credentials or artifact.'
