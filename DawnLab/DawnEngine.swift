@@ -229,8 +229,8 @@ final class DawnEngine: ObservableObject {
             trigger()
             guard !playing, trial?.started == nil else { throw LabError.message("Duplicate audio") }
             let payload = try await Signal.content(for: local)
-            let sound = try AVAudioFile(forReading: Media.alertURL(local))
-            let duration = Double(sound.length) / sound.fileFormat.sampleRate
+            let sound = try AVAudioPlayer(contentsOf: Media.alertURL(local))
+            let duration = sound.duration
             guard duration > 7, duration < 9, payload.sound != nil, payload.attachments.count == 1 else {
                 throw LabError.message("Local sound or poster failed")
             }

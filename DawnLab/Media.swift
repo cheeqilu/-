@@ -141,36 +141,67 @@ enum Media {
     }
 
     // Only materialize the notification copy for an active local trial.
-    static func prepareSound(_ trial: Trial) throws {
+    static func prepareSound(_ trial: Trial) async throws {
         let url = alertURL(trial)
-        let fm = FileManager.default
-        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let source = try AVAudioFile(forReading: folder(trial.clip).appendingPathComponent("tone.m4a"))
-        let fmt = source.processingFormat
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let audio = AVURLAsset(url: folder(trial.clip).appendingPathComponent("tone.m4a"))
+        guard let track = try await audio.loadTracks(withMediaType: .audio).first else {
+            throw LabError.message("没有音轨。")
+        }
+        let reader = try AVAssetReader(asset: audio)
+        let rate = 44100
         let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: fmt.sampleRate,
-            AVNumberOfChannelsKey: Int(fmt.channelCount), AVLinearPCMBitDepthKey: 16,
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate,
+            AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16,
             AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
             AVLinearPCMIsNonInterleaved: false
         ]
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 8192) else {
-            throw LabError.message("无法准备提醒声音。")
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: settings)
+        guard reader.canAdd(output) else { throw LabError.message("音轨不支持转换。") }
+        reader.add(output)
+        guard reader.startReading() else { throw reader.error ?? LabError.message("读取音频失败。") }
+        var samples = Data()
+        let limit = rate * 2 * 12
+        while samples.count < limit, let sample = output.copyNextSampleBuffer() {
+            guard let block = CMSampleBufferGetDataBuffer(sample) else {
+                throw LabError.message("缺少音频采样。")
+            }
+            let size = min(CMBlockBufferGetDataLength(block), limit - samples.count)
+            if size <= 0 { break }
+            var chunk = Data(count: size)
+            let status = chunk.withUnsafeMutableBytes { (dst: UnsafeMutableRawBufferPointer) in
+                CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: size, destination: dst.baseAddress!)
+            }
+            guard status == kCMBlockBufferNoErr else { throw LabError.message("采样转换失败。") }
+            samples.append(chunk)
         }
-        let output = try AVAudioFile(forWriting: url, settings: settings)
-        var remaining = Int(fmt.sampleRate * 12)
-        var count = 0
-        while remaining > 0 {
-            try source.read(into: buffer, frameCount: AVAudioFrameCount(min(remaining, 8192)))
-            if buffer.frameLength == 0 { break }
-            try output.write(from: buffer)
-            count += Int(buffer.frameLength)
-            remaining -= Int(buffer.frameLength)
+        if reader.status == .failed { throw reader.error ?? LabError.message("无法读取原声。") }
+        if reader.status == .reading { reader.cancelReading() }
+        guard !samples.isEmpty else { throw LabError.message("没有可播放的采样。") }
+        // RIFF/WAVE mono signed 16-bit PCM with an exact length and no encoder padding.
+        var wav = Data()
+        func number<T: FixedWidthInteger>(_ x: T) {
+            var value = x.littleEndian
+            withUnsafeBytes(of: &value) { wav.append(contentsOf: $0) }
         }
-        guard count > 0 else { throw LabError.message("读取不到原声。") }
-        try fm.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: url.path)
+        wav.append(contentsOf: "RIFF".utf8)
+        number(UInt32(36 + samples.count))
+        wav.append(contentsOf: "WAVEfmt ".utf8)
+        number(UInt32(16))
+        number(UInt16(1))
+        number(UInt16(1))
+        number(UInt32(rate))
+        number(UInt32(rate * 2))
+        number(UInt16(2))
+        number(UInt16(16))
+        wav.append(contentsOf: "data".utf8)
+        number(UInt32(samples.count))
+        wav.append(samples)
+        try wav.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         var options = URLResourceValues()
         options.isExcludedFromBackup = true
         var file = url
         try file.setResourceValues(options)
+        Journal.note("原声通知准备完毕 · \(samples.count / (rate * 2)) 秒")
     }
 }

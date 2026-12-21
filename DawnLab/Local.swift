@@ -44,7 +44,7 @@ enum Signal {
             content.body = "到点了，请观察锁屏上的媒体画面。"
             return content
         }
-        try await Task.detached(priority: .userInitiated) { try Media.prepareSound(trial) }.value
+        try await Media.prepareSound(trial)
         let sound = Media.alertURL(trial)
         content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound.lastPathComponent))
         content.body = "新的一天开始了。"
