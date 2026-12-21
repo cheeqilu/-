@@ -3,3 +3,5 @@ DerivedData/
 evidence/
 .DS_Store
 *.xcuserstate
+dist/
+*.ipa

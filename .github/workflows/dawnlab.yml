@@ -18,6 +18,13 @@ jobs:
           persist-credentials: false
       - name: Build, install and check media playback
         run: bash ci/check.sh
+      - name: Save unsigned iPhone IPA for local signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: DawnLab-0.1-unsigned
+          path: dist/DawnLab-0.1-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:

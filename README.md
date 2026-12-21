@@ -4,7 +4,7 @@ iOS 26 及以上的 iPhone 单次实验。用「快捷指令」个人自动化�
 
 ## 安装
 
-在装有 Xcode 26 或更新版本且支持目标系统的 Mac 打开 DawnLab.xcodeproj，选择 DawnLab → Signing & Capabilities → Team，按需修改 Bundle Identifier。连接并信任测试 iPhone，按系统提示启用开发者模式，选择设备后运行。完成后断开调试器再测试。GitHub 构建不含签名或可安装 IPA。
+在装有 Xcode 26 或更新版本且支持目标系统的 Mac 打开 DawnLab.xcodeproj，选择 DawnLab → Signing & Capabilities → Team，按需修改 Bundle Identifier。连接并信任测试 iPhone，按系统提示启用开发者模式，选择设备后运行。完成后断开调试器再测试。GitHub Actions 另提供 DawnLab-0.1-unsigned 构建产物，保留 7 天。下载后解压外层 ZIP 即可取得未签名的真机 IPA。此包须在本地签名后安装，不能直接在手机上打开安装。GitHub 不需要 Apple 账号、验证码或私钥。
 
 ## 真机实测
 

@@ -16,7 +16,9 @@ plutil -lint DawnLab/Info.plist
 cat DawnLab/Trial.swift Tests/TrialChecks.swift > "$tmp/main.swift"
 xcrun swift "$tmp/main.swift" | tee evidence/gates.txt
 build() {
-  xcodebuild -project DawnLab.xcodeproj -scheme DawnLab -configuration Debug \
+  local config=Debug
+  if [ "$2" = device ]; then config=Release; fi
+  xcodebuild -project DawnLab.xcodeproj -scheme DawnLab -configuration "$config" \
     -destination "generic/platform=$1" -derivedDataPath "$tmp/Build" -jobs 3 \
     CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING=NO build \
     2>&1 | tee "evidence/$2.log" | grep -E 'error:|warning:|BUILD |AppIntents' || {
@@ -57,3 +59,32 @@ cp "$data/Documents/smoke.txt" evidence/
 cat evidence/smoke.txt
 grep -q '^PASS' evidence/smoke.txt
 build iOS device
+
+# Deliver only the physical iOS application for local development signing.
+release="$tmp/Build/Build/Products/Release-iphoneos/DawnLab.app"
+test -x "$release/DawnLab"
+test -d "$release/Metadata.appintents"
+test -s "$release/Demo/tone.m4a"
+test ! -f "$release/embedded.mobileprovision"
+xcrun lipo -verify_arch arm64 "$release/DawnLab"
+xcrun vtool -show-build "$release/DawnLab" | tee evidence/platform.txt
+grep -Eq 'platform IOS$' evidence/platform.txt
+mkdir -p "$tmp/package/Payload" dist
+ditto "$release" "$tmp/package/Payload/DawnLab.app"
+ipa="$PWD/dist/DawnLab-0.1-unsigned.ipa"
+(cd "$tmp/package" && /usr/bin/zip -qry -X "$ipa" Payload)
+python3 - "$ipa" <<'PY'
+import plistlib,sys,zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    assert z.testzip() is None
+    app='Payload/DawnLab.app/'
+    assert all(n == 'Payload/' or n.startswith(app) for n in z.namelist())
+    info=plistlib.loads(z.read(app+'Info.plist'))
+    assert info['CFBundleIdentifier']=='com.cheeqilu.dawnlab'
+    assert info['CFBundleSupportedPlatforms']==['iPhoneOS']
+    assert info['MinimumOSVersion']=='26.0'
+    assert z.getinfo(app+info['CFBundleExecutable']).external_attr >> 16 & 0o111
+    assert not any(n.endswith('.mobileprovision') for n in z.namelist())
+    print('PASS device IPA', info['CFBundleIdentifier'], info['MinimumOSVersion'], len(z.namelist()),'entries')
+PY
+(cd dist && shasum -a 256 *.ipa | tee ../evidence/sha256.txt)
