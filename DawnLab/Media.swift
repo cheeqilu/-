@@ -22,7 +22,7 @@ enum Media {
               let audio = try await asset.loadTracks(withMediaType: .audio).first else {
             throw LabError.message("请选择带原声的视频。")
         }
-        let shared = CMTimeRangeGetIntersection(try await video.load(.timeRange), try await audio.load(.timeRange))
+        let shared = CMTimeRangeGetIntersection(try await video.load(.timeRange), otherRange: try await audio.load(.timeRange))
         let seconds = min(12, shared.duration.seconds)
         guard shared.isValid, shared.duration.seconds.isFinite, seconds >= 2 else {
             throw LabError.message("音画重合部分至少需要 2 秒。")
@@ -60,19 +60,19 @@ enum Media {
                     .concatenating(CGAffineTransform(scaleX: ratio, y: ratio))
                     .concatenating(CGAffineTransform(translationX: (size.width - bounds.width * ratio) / 2,
                                                     y: (size.height - bounds.height * ratio) / 2))
-                let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: v)
+                var layer = AVVideoCompositionLayerInstruction.Configuration(assetTrack: v)
                 layer.setTransform(matrix, at: .zero)
-                let step = AVMutableVideoCompositionInstruction()
-                step.timeRange = CMTimeRange(start: .zero, duration: span.duration)
-                step.layerInstructions = [layer]
-                let mix = AVMutableVideoComposition()
+                let step = AVVideoCompositionInstruction.Configuration(
+                    layerInstructions: [AVVideoCompositionLayerInstruction(configuration: layer)],
+                    timeRange: CMTimeRange(start: .zero, duration: span.duration))
+                var mix = try await AVVideoComposition.Configuration(for: movie)
                 mix.renderSize = size
                 mix.frameDuration = CMTime(value: 1, timescale: 30)
-                mix.instructions = [step]
+                mix.instructions = [AVVideoCompositionInstruction(configuration: step)]
                 guard let encoder = AVAssetExportSession(asset: movie, presetName: AVAssetExportPresetHighestQuality) else {
                     throw LabError.message("视频格式不支持。")
                 }
-                encoder.videoComposition = mix
+                encoder.videoComposition = AVVideoComposition(configuration: mix)
                 let url = dir.appendingPathComponent(name + ".mp4")
                 try await encoder.export(to: url, as: .mp4)
                 let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
