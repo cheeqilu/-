@@ -33,31 +33,56 @@ jobs:
           PY
           ./cook --help > cook-help.txt
           grep -i -E 'create_certificate|resign|anisette|2fa' cook-help.txt | head -15
-      - name: Probe certificate creation prerequisites without Apple credentials
+      - name: Observe the two Cook event names while checking the certificate prerequisite
         shell: bash
         run: |
           cd "$RUNNER_TEMP"
+          cat > Observe.swift <<'SWIFT'
+          import Foundation
+          let center = DistributedNotificationCenter.default()
+          let fm = FileManager.default
+          var handles: [NSObjectProtocol] = []
+          for (event, label) in [("it.ned.FetchAnisetteData", "request"), ("it.ned.ReceivedAnisetteData", "reply")] {
+              handles.append(center.addObserver(forName: Notification.Name(event), object: nil, queue: .main) { _ in
+                  print("Cook event: " + label)
+                  fflush(stdout)
+                  fm.createFile(atPath: label, contents: nil)
+              })
+          }
+          fm.createFile(atPath: "observer-ready", contents: nil)
+          RunLoop.main.run(until: Date().addingTimeInterval(42))
+          SWIFT
+          xcrun swiftc -swift-version 5 Observe.swift -o observe
           python3 - <<'PY'
-          import subprocess, os, pathlib, sys
+          from pathlib import Path
+          import os, subprocess, sys, time
           env = {k:os.environ[k] for k in ['PATH','HOME','TMPDIR'] if k in os.environ}
-          out = pathlib.Path('probe.p12')
-          code = "timeout"
+          watch = subprocess.Popen(['./observe'], env=env)
           try:
-              r = subprocess.run(['./cook','create_certificate','--output-p12',str(out.resolve())],
-                  timeout=25, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, stdin=subprocess.DEVNULL)
-              code=str(r.returncode)
-              response = r.stdout
-          except subprocess.TimeoutExpired as error:
-              response = error.stdout or b''
-          print('Cook exit:', code, 'Certificate produced:', out.exists())
-          for line in response.decode(errors='replace').splitlines()[:10]:
-              if any(word in line.lower() for word in ('mail', 'error', 'missing', 'recipe', 'anisette', 'logging in', 'credential')):
-                  print(line[:180])
-          if out.exists():
-              out.unlink()
-              sys.exit('Unexpected file in unsigned environment')
-          if code=='timeout':
-              sys.exit("Cook could not complete the pre-login Mail plugin handshake within 25 seconds")
-          if code != "0":
-              sys.exit("Cook did not issue a certificate. Check diagnostics above.")
+              for _ in range(50):
+                  if Path('observer-ready').is_file(): break
+                  time.sleep(0.1)
+              else:
+                  sys.exit("Event observer failed to start")
+              out = Path('probe.p12')
+              try:
+                  result = subprocess.run(['./cook','create_certificate','--output-p12',str(out.resolve())],
+                      timeout=25, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, stdin=subprocess.DEVNULL)
+                  code = result.returncode
+              except subprocess.TimeoutExpired:
+                  code = 'timeout'
+              request, reply = Path('request').exists(), Path('reply').exists()
+              print('Cook exit:', code, 'Certificate produced:', out.exists())
+              print('Mail plug-in request:', request, 'Mail plug-in reply:', reply)
+              if out.exists():
+                  out.unlink()
+                  sys.exit('Unexpected file in unsigned environment')
+              if request and not reply:
+                  sys.exit('BLOCKED before Apple sign-in: Mail plug-in did not reply')
+              if not request:
+                  sys.exit('Inconclusive: no request event observed')
+              print('Prerequisite replied. No account or certificate was tested.')
+          finally:
+              watch.terminate()
+              watch.wait(timeout=5)
           PY
