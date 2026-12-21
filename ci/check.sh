@@ -69,9 +69,10 @@ test ! -f "$release/embedded.mobileprovision"
 xcrun lipo "$release/DawnLab" -verify_arch arm64
 xcrun vtool -show-build "$release/DawnLab" | tee evidence/platform.txt
 grep -Eiq 'platform[[:space:]]+ios[[:space:]]*$' evidence/platform.txt
+grep -Eq 'minos[[:space:]]+16\.0(\.0)?[[:space:]]*$' evidence/platform.txt
 mkdir -p "$tmp/package/Payload" dist
 ditto "$release" "$tmp/package/Payload/DawnLab.app"
-ipa="$PWD/dist/DawnLab-0.1-unsigned.ipa"
+ipa="$PWD/dist/DawnLab-0.2-unsigned.ipa"
 (cd "$tmp/package" && /usr/bin/zip -qry -X "$ipa" Payload)
 python3 - "$ipa" <<'PY'
 import plistlib,sys,zipfile
@@ -82,7 +83,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     info=plistlib.loads(z.read(app+'Info.plist'))
     assert info['CFBundleIdentifier']=='com.cheeqilu.dawnlab'
     assert info['CFBundleSupportedPlatforms']==['iPhoneOS']
-    assert info['MinimumOSVersion']=='26.0'
+    assert info['MinimumOSVersion']=='16.0' and info['CFBundleShortVersionString']=='0.2'
     assert z.getinfo(app+info['CFBundleExecutable']).external_attr >> 16 & 0o111
     assert not any(n.endswith('.mobileprovision') for n in z.namelist())
     print('PASS device IPA', info['CFBundleIdentifier'], info['MinimumOSVersion'], len(z.namelist()),'entries')

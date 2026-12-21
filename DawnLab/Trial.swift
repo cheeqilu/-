@@ -7,6 +7,8 @@ struct Trial: Codable, Equatable {
     let clip: String
     let zone: String
     var started: Date?
+    var localSound: Bool?
+    var notificationOnly: Bool { localSound == true }
 
     enum Gate: Equatable {
         case ready, early, late, consumed, changedZone
@@ -33,7 +35,18 @@ struct Trial: Codable, Equatable {
             ?? now.addingTimeInterval(240)
     }
 
-    var notificationDate: Date? { offset.map { date.addingTimeInterval(TimeInterval($0)) } }
+    var notificationDate: Date? { notificationOnly ? date : offset.map { date.addingTimeInterval(TimeInterval($0)) } }
     var notificationID: String { "wake." + id.uuidString }
     var label: String { String(id.uuidString.prefix(5)) }
+}
+
+
+enum PlaybackRoute: Equatable {
+    case notification, still, animated
+
+    static func select(major: Int, supportsMotion: Bool, preferNotification: Bool) -> Self {
+        if major < 17 || preferNotification { return .notification }
+        if major >= 26 && supportsMotion { return .animated }
+        return .still
+    }
 }

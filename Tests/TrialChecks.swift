@@ -16,3 +16,24 @@ precondition(recovered == t && recovered.gate(at: date, in: cal.timeZone) == .co
 let silent = Trial(id: UUID(), date: date, offset: nil, clip: "demo", zone: cal.timeZone.identifier)
 precondition(silent.notificationDate == nil && silent.notificationID != t.notificationID)
 print("PASS timing boundaries, midnight rollover, notification offsets, timezone and duplicate protection")
+
+for major in [16,17,18,26,27] {
+    for supports in [false,true] {
+        for prefer in [false,true] {
+            let actual = PlaybackRoute.select(major: major, supportsMotion: supports, preferNotification: prefer)
+            let expected: PlaybackRoute
+            switch (major, supports, prefer) {
+            case (16, _, _), (_, _, true): expected = .notification
+            case (26..., true, false): expected = .animated
+            default: expected = .still
+            }
+            precondition(actual == expected)
+        }
+    }
+}
+var local = silent
+local.localSound = true
+precondition(local.notificationDate == date)
+let old = try JSONDecoder().decode(Trial.self, from: JSONEncoder().encode(silent))
+precondition(!old.notificationOnly)
+print("PASS 20 capability combinations, local alert date and backward-compatible trials")

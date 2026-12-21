@@ -29,6 +29,17 @@ struct Dashboard: View {
     @Environment(\.scenePhase) private var phase
     @State private var clock = Trial.proposed()
     @State private var offset = 2
+    @State private var preferNotification = false
+    private var route: PlaybackRoute {
+        lab.route(preferNotification: lab.trial?.notificationOnly ?? preferNotification)
+    }
+    private var headline: String {
+        switch route {
+        case .notification: return "原声通知 · 静态缩略图"
+        case .still: return "快捷指令 · 原声与静态封面"
+        case .animated: return "快捷指令 · 原声与动态封面"
+        }
+    }
     @State private var picker = false
     @State private var lines: [String] = []
     @State private var delivery = ""
@@ -41,10 +52,10 @@ struct Dashboard: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Label("晨光    /    锁屏实验    01", systemImage: "sunrise.fill")
+                Label("晨光    /    锁屏实验    02", systemImage: "sunrise.fill")
                     .font(.subheadline.bold()).foregroundStyle(peach)
                 Text("让清晨自己响起").font(.largeTitle.bold())
-                Text("验证锁屏时能否自动亮屏、播放原声并显示动态封面。")
+                Text("iOS \(UIDevice.current.systemVersion)  /  \(headline)")
                     .foregroundStyle(.secondary)
                 media
                 schedule
@@ -70,7 +81,10 @@ struct Dashboard: View {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
-        .onChange(of: clock, initial: true) { _, choice in
+        .onAppear {
+            planned = Trial.next(clock, now: .now, calendar: .current)
+        }
+        .onChange(of: clock) { choice in
             planned = Trial.next(choice, now: .now, calendar: .current)
         }
         .confirmationDialog("清空本机记录？", isPresented: $showClear) {
@@ -87,17 +101,17 @@ struct Dashboard: View {
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lab.clip == Media.demo ? "日出 · 内置样片" : "我的视频").font(.headline)
-                    Text("循环原声  /  动态封面").font(.caption).foregroundStyle(.secondary)
+                    Text(route == .notification ? "原声响一次，最长 12 秒" : "原声循环，最多 30 秒").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if lab.busy { ProgressView() }
             }
             if lab.playing {
-                Button("停止播放", systemImage: "stop.fill") { lab.stop("手动停止") }.buttonStyle(.bordered)
+                Button { lab.stop("手动停止") } label: { Label("停止播放", systemImage: "stop.fill") }.buttonStyle(.bordered)
             } else if lab.trial == nil {
                 HStack {
-                    Button("试听", systemImage: "play.fill") { lab.preview() }
-                    Button("导入视频", systemImage: "folder") { picker = true }
+                    Button { lab.preview() } label: { Label("试听", systemImage: "play.fill") }
+                    Button { picker = true } label: { Label("导入视频", systemImage: "folder") }
                 }.buttonStyle(.bordered).disabled(lab.busy)
                 if lab.clip != Media.demo {
                     Button("移除片段并恢复样片") { Task { await lab.changeClip(nil) } }.disabled(lab.busy)
@@ -114,7 +128,7 @@ struct Dashboard: View {
                 Text(t.started == nil ? "单次预约 · \(t.label)" : "本次已调用 · \(t.label)").font(.headline)
                 Text(t.date.formatted(date: .abbreviated, time: .shortened)).font(.title2.bold())
                 Text(delivery).font(.footnote)
-                if t.started == nil && t.date.timeIntervalSinceNow < -90 {
+                if !t.notificationOnly && t.started == nil && t.date.timeIntervalSinceNow < -90 {
                     Text("预约已过期，未收到有效调用。").foregroundStyle(peach)
                 }
                 Button("结束本轮并清除预约") {
@@ -123,12 +137,22 @@ struct Dashboard: View {
                     planned = clock
                 }.buttonStyle(.bordered)
             } else {
-                DatePicker("自动化时间", selection: $clock, displayedComponents: .hourAndMinute)
+                if lab.canAutomate {
+                    Picker("提醒方式", selection: $preferNotification) {
+                        Text("快捷指令").tag(false)
+                        Text("原声通知").tag(true)
+                    }.pickerStyle(.segmented)
+                }
+                DatePicker("预约时间", selection: $clock, displayedComponents: .hourAndMinute)
                     .font(.headline)
                 if let planned {
                     Text(planned.formatted(date: .abbreviated, time: .shortened))
                         .font(.subheadline).foregroundStyle(peach)
                 }
+                if route == .notification {
+                    Text("到点由系统播放短原声。静音开关、专注模式或通知摘要可能让提醒静音或延迟。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
                 Text("无声通知相对播放时间").font(.subheadline)
                 Picker("提醒", selection: $offset) {
                     Text("不通知").tag(-1)
@@ -136,8 +160,9 @@ struct Dashboard: View {
                     Text("+2 秒").tag(2)
                     Text("+5 秒").tag(5)
                 }.pickerStyle(.segmented)
+                }
                 Button {
-                    if let planned { Task { await lab.arm(planned, offset: offset < 0 ? nil : offset) } }
+                    if let planned { Task { await lab.arm(planned, offset: offset < 0 ? nil : offset, preferNotification: preferNotification) } }
                 } label: {
                     Text("预约单次测试").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }.buttonStyle(.borderedProminent).foregroundStyle(night)
@@ -150,11 +175,23 @@ struct Dashboard: View {
     private var instructions: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("首次设置", systemImage: "clock.badge.checkmark").font(.headline)
+            if route == .notification {
+                Text("1   允许锁定屏幕通知和声音，确认铃声音量合适。")
+                Text("2   预约后提前锁屏，观察到点是否亮屏、响起原声并出现缩略图。")
+                Text("本模式无需快捷指令。通知图片为静态，无法自动播放视频。").foregroundStyle(.secondary)
+            } else {
             Text("1   在「快捷指令 → 自动化」新建「特定时间」，和预约时间一致，选「立即运行」。")
             Text("2   新建空白自动化，添加「播放已预约的晨光音频」。提前完成授权，不要加「打开 App」。")
             Text("3   提前锁屏，放下手机。到点后 30 秒内不要触屏、抬起手机或注视 Face ID。")
             Text("测试结束后关闭自动化。通知和封面均由系统决定如何显示。").foregroundStyle(.secondary)
+            }
         }.font(.subheadline).panel()
+    }
+
+    private var outcomes: [String] {
+        var items = ["亮屏、静态图和原声", "亮屏有声但无图片", "仅声音，未亮屏", "亮屏无声音", "需要操作后才播放", "完全无反应"]
+        if route == .animated { items.insert("无操作亮屏、动画和原声", at: 0) }
+        return items
     }
 
     private var records: some View {
@@ -162,7 +199,7 @@ struct Dashboard: View {
             Text("本机观测").font(.headline)
             if let t = lab.trial, t.date <= Date() {
                 Menu("记录亲眼看到的结果") {
-                    ForEach(["无操作亮屏、动画和原声", "亮屏但只有静态图和声音", "仅声音，未亮屏", "亮屏无声音", "需要操作后才播放", "完全无反应"], id: \.self) { s in
+                    ForEach(outcomes, id: \.self) { s in
                         Button(s) { Journal.note("[\(t.label)] 人工观察 · \(s)"); lines = Journal.lines() }
                     }
                 }.buttonStyle(.bordered)

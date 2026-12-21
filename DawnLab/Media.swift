@@ -47,7 +47,51 @@ enum Media {
             guard let session = AVAssetExportSession(asset: music, presetName: AVAssetExportPresetAppleM4A) else {
                 throw LabError.message("音频格式不支持。")
             }
-            try await session.export(to: dir.appendingPathComponent("tone.m4a"), as: .m4a)
+            try await export(session, to: dir.appendingPathComponent("tone.m4a"), as: .m4a)
+            let generator = AVAssetImageGenerator(asset: asset)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: 960, height: 960)
+            let frame = try await generator.image(at: span.start)
+            let image = frame.image
+            let side = min(image.width, image.height)
+            let crop = CGRect(x: (image.width - side) / 2, y: (image.height - side) / 2, width: side, height: side)
+            guard let poster = image.cropping(to: crop),
+                  let jpg = UIImage(cgImage: poster).jpegData(compressionQuality: 0.87) else {
+                throw LabError.message("无法提取预览图。")
+            }
+            try jpg.write(to: dir.appendingPathComponent("square.jpg"))
+            if #available(iOS 26.0, *) {
+                let makeMotion = await encodeMotion(video, v, movie, span, dir)
+                if !makeMotion { Journal.note("动态封面未生成，使用静态图") }
+            }
+            for url in try fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+                try fm.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                     ofItemAtPath: url.path)
+            }
+            return id
+        } catch {
+            erase(id)
+            throw error
+        }
+    }
+
+    static func export(_ session: AVAssetExportSession, to url: URL, as type: AVFileType) async throws {
+        if #available(iOS 18.0, *) {
+            try await session.export(to: url, as: type)
+        } else {
+            session.outputURL = url
+            session.outputFileType = type
+            await session.export()
+            guard session.status == .completed else {
+                throw session.error ?? LabError.message("导出音频失败。")
+            }
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private static func encodeMotion(_ video: AVAssetTrack, _ v: AVMutableCompositionTrack,
+                                     _ movie: AVMutableComposition, _ span: CMTimeRange, _ dir: URL) async -> Bool {
+        do {
             let orientation = try await video.load(.preferredTransform)
             let natural = try await video.load(.naturalSize)
             let bounds = CGRect(origin: .zero, size: natural).applying(orientation).standardized
@@ -82,14 +126,51 @@ enum Media {
                 }
                 try jpeg.write(to: dir.appendingPathComponent(name + ".jpg"))
             }
-            for url in try fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
-                try fm.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
-                                     ofItemAtPath: url.path)
-            }
-            return id
+            return true
         } catch {
-            erase(id)
-            throw error
+            for file in ["square.mp4", "tall.mp4", "tall.jpg"] {
+                try? FileManager.default.removeItem(at: dir.appendingPathComponent(file))
+            }
+            return false
         }
+    }
+
+    static func alertURL(_ trial: Trial) -> URL {
+        URL.libraryDirectory.appendingPathComponent("Sounds", isDirectory: true)
+            .appendingPathComponent(trial.notificationID + ".wav")
+    }
+
+    // Only materialize the notification copy for an active local trial.
+    static func prepareSound(_ trial: Trial) throws {
+        let url = alertURL(trial)
+        let fm = FileManager.default
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let source = try AVAudioFile(forReading: folder(trial.clip).appendingPathComponent("tone.m4a"))
+        let fmt = source.processingFormat
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: fmt.sampleRate,
+            AVNumberOfChannelsKey: Int(fmt.channelCount), AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
+            AVLinearPCMIsNonInterleaved: false
+        ]
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 8192) else {
+            throw LabError.message("无法准备提醒声音。")
+        }
+        let output = try AVAudioFile(forWriting: url, settings: settings)
+        var remaining = Int(fmt.sampleRate * 12)
+        var count = 0
+        while remaining > 0 {
+            try source.read(into: buffer, frameCount: AVAudioFrameCount(min(remaining, 8192)))
+            if buffer.frameLength == 0 { break }
+            try output.write(from: buffer)
+            count += Int(buffer.frameLength)
+            remaining -= Int(buffer.frameLength)
+        }
+        guard count > 0 else { throw LabError.message("读取不到原声。") }
+        try fm.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: url.path)
+        var options = URLResourceValues()
+        options.isExcludedFromBackup = true
+        var file = url
+        try file.setResourceValues(options)
     }
 }

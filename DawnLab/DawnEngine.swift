@@ -2,6 +2,7 @@ import UIKit
 import Combine
 import AVFoundation
 import MediaPlayer
+import UserNotifications
 
 @MainActor
 final class DawnEngine: ObservableObject {
@@ -15,6 +16,26 @@ final class DawnEngine: ObservableObject {
     private var timer: Task<Void, Never>?
     private var interruption: NSObjectProtocol?
     private var remoteTargets: [(MPRemoteCommand, Any)] = []
+
+    var canAutomate: Bool {
+        if #available(iOS 17.0, *) { return true }
+        return false
+    }
+
+    func route(preferNotification: Bool) -> PlaybackRoute {
+        var motion = false
+        if #available(iOS 26.0, *) {
+            let keys = MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys
+            for (key, shape) in [(MPNowPlayingInfoProperty1x1AnimatedArtwork, "square"),
+                                 (MPNowPlayingInfoProperty3x4AnimatedArtwork, "tall")] where keys.contains(key) {
+                if FileManager.default.isReadableFile(atPath: Media.folder(clip).appendingPathComponent(shape + ".mp4").path) {
+                    motion = true
+                }
+            }
+        }
+        return PlaybackRoute.select(major: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                                    supportsMotion: motion, preferNotification: preferNotification)
+    }
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: "trial") {
@@ -48,24 +69,26 @@ final class DawnEngine: ObservableObject {
             UserDefaults.standard.set(next, forKey: "clip")
             clip = next
             Media.erase(previous)
-            status = next == Media.demo ? "已恢复内置样片" : "已生成本机原声与两种动态封面"
+            status = next == Media.demo ? "已恢复内置样片" : "已提取视频原声和封面"
         } catch { status = "导入失败，请选带原声的本地 MP4 或 MOV。" }
     }
 
-    func arm(_ date: Date, offset: Int?) async {
+    func arm(_ date: Date, offset: Int?, preferNotification: Bool) async {
         guard trial == nil, !busy, !playing else { return }
         guard date.timeIntervalSinceNow >= 30 else { status = "请至少提前 30 秒预约。"; return }
         busy = true
         defer { busy = false }
-        let value = Trial(id: UUID(), date: date, offset: offset, clip: clip, zone: TimeZone.current.identifier)
+        let local = route(preferNotification: preferNotification) == .notification
+        let value = Trial(id: UUID(), date: date, offset: local ? 0 : offset, clip: clip,
+                          zone: TimeZone.current.identifier, localSound: local)
         do {
             try await Signal.schedule(value)
             guard date.timeIntervalSinceNow > 5 else {
                 throw LabError.message("预约时间已过，请重新选择。")
             }
             save(value)
-            status = "还需在快捷指令中设置同一时间的自动化。"
-            Journal.note("[\(value.label)] 已预约 \(date.formatted())，等待快捷指令")
+            status = local ? "已登记原声通知。请锁屏等待，无需配置快捷指令。" : "还需在快捷指令中设置同一时间的自动化。"
+            Journal.note("[\(value.label)] 已预约 \(date.formatted())")
         } catch {
             Signal.remove(value)
             status = error.localizedDescription
@@ -74,18 +97,20 @@ final class DawnEngine: ObservableObject {
 
     func cancel() {
         stop("用户停止")
+        let local = trial?.notificationOnly == true
         if let t = trial {
             Signal.remove(t)
             save(nil)
             Journal.note("[\(t.label)] 已清除预约及通知")
         }
-        status = "请在快捷指令中停用或调整原自动化。"
+        status = local ? "已清除本轮通知和临时声音。" : "请在快捷指令中停用或调整原自动化。"
     }
 
     func trigger() {
         let now = Date()
         Journal.note("收到播放动作 · " + (UIApplication.shared.applicationState == .background ? "后台" : "前台或过渡状态"))
         guard var t = trial else { Journal.note("无预约，忽略"); return }
+        guard !t.notificationOnly else { Journal.note("本轮为原声通知，忽略自动化以免双响"); return }
         let gate = t.gate(at: now, in: .current)
         guard gate == .ready else {
             Journal.note("[\(t.label)] 拒绝本次调用 \(gate)")
@@ -154,21 +179,24 @@ final class DawnEngine: ObservableObject {
         if let poster = UIImage(contentsOfFile: dir.appendingPathComponent("square.jpg").path) {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: poster.size) { _ in poster }
         }
-        let keys = MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys
         var submitted = 0
-        for (key, shape) in [(MPNowPlayingInfoProperty1x1AnimatedArtwork, "square"),
-                             (MPNowPlayingInfoProperty3x4AnimatedArtwork, "tall")] where keys.contains(key) {
-            let picture = dir.appendingPathComponent(shape + ".jpg")
-            let movie = dir.appendingPathComponent(shape + ".mp4")
-            info[key] = MPMediaItemAnimatedArtwork(artworkID: id + "-" + shape,
-                previewImageRequestHandler: { _ in
-                    Journal.note("系统请求预览 · \(shape)")
-                    return UIImage(contentsOfFile: picture.path)
-                }, videoAssetFileURLRequestHandler: { _ in
-                    Journal.note("系统请求动态封面 · \(shape)")
-                    return FileManager.default.isReadableFile(atPath: movie.path) ? movie : nil
-                })
-            submitted += 1
+        if #available(iOS 26.0, *) {
+            let keys = MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys
+            for (key, shape) in [(MPNowPlayingInfoProperty1x1AnimatedArtwork, "square"),
+                                 (MPNowPlayingInfoProperty3x4AnimatedArtwork, "tall")] where keys.contains(key) {
+                let picture = dir.appendingPathComponent(shape + ".jpg")
+                let movie = dir.appendingPathComponent(shape + ".mp4")
+                guard FileManager.default.isReadableFile(atPath: movie.path) else { continue }
+                info[key] = MPMediaItemAnimatedArtwork(artworkID: id + "-" + shape,
+                    previewImageRequestHandler: { _ in
+                        Journal.note("系统请求预览 · \(shape)")
+                        return UIImage(contentsOfFile: picture.path)
+                    }, videoAssetFileURLRequestHandler: { _ in
+                        Journal.note("系统请求动态封面 · \(shape)")
+                        return FileManager.default.isReadableFile(atPath: movie.path) ? movie : nil
+                    })
+                submitted += 1
+            }
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         Journal.note("已提交 \(submitted) 种动态封面，实际显示待观察")
@@ -194,8 +222,25 @@ final class DawnEngine: ObservableObject {
         guard ProcessInfo.processInfo.arguments.contains("-DawnLabSmoke"), trial == nil else { return }
         let marker = URL.documentsDirectory.appendingPathComponent("smoke.txt")
         try? FileManager.default.removeItem(at: marker)
-        save(Trial(id: UUID(), date: .now, offset: nil, clip: Media.demo, zone: TimeZone.current.identifier))
         do {
+            let local = Trial(id: UUID(), date: .now, offset: 0, clip: Media.demo,
+                              zone: TimeZone.current.identifier, localSound: true)
+            save(local)
+            trigger()
+            guard !playing, trial?.started == nil else { throw LabError.message("Duplicate audio") }
+            let payload = try await Signal.content(for: local)
+            let sound = try AVAudioFile(forReading: Media.alertURL(local))
+            let duration = Double(sound.length) / sound.fileFormat.sampleRate
+            guard duration > 7, duration < 9, payload.sound != nil, payload.attachments.count == 1 else {
+                throw LabError.message("Local sound or poster failed")
+            }
+            cancel()
+            guard !FileManager.default.fileExists(atPath: Media.alertURL(local).path) else {
+                throw LabError.message("Local sound not removed")
+            }
+            Journal.note("PASS local notification PCM, poster, cleanup, no duplicate playback")
+            guard #available(iOS 17.0, *) else { return }
+            save(Trial(id: UUID(), date: .now, offset: nil, clip: Media.demo, zone: TimeZone.current.identifier))
             _ = try await StartDawnIntent().perform()
             guard let original = player else { throw LabError.message("AVAudioPlayer missing") }
             _ = try await StartDawnIntent().perform()
