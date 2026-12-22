@@ -1,0 +1,46 @@
+name: DawnLab Xcode project UI smoke test
+on:
+  push:
+    branches: [test/dawnlab-xcode-ui]
+    paths: ['.github/workflows/dawnlab-ui-check.yml']
+permissions:
+  contents: read
+jobs:
+  project:
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check DawnLab project and Xcode windows
+        run: |
+          set -eu
+          xcodebuild -version
+          xcodebuild -list -project DawnLab.xcodeproj
+          if launchctl print gui/$(id -u) >/dev/null; then echo GUI-session-available; fi
+          cat > "$RUNNER_TEMP/check.swift" <<'SWIFT'
+          import AppKit
+          import CoreGraphics
+          let apps = NSRunningApplication.runningApplications(withBundleIdentifier:"com.apple.dt.Xcode")
+          let pids = Set(apps.map{Int($0.processIdentifier)})
+          let items = CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],kCGNullWindowID) as? [[String:Any]] ?? []
+          let windows = items.filter { w in
+              guard let pid = w["kCGWindowOwnerPID"] as? Int, pids.contains(pid), w["kCGWindowLayer"] as? Int == 0, let b = w["kCGWindowBounds"] as? [String:Any] else {return false}
+              return (b["Width"] as? Double ?? 0) > 450 && (b["Height"] as? Double ?? 0) > 300
+          }
+          print("Xcode processes",apps.count,"visible windows",windows.count,"active",apps.contains{$0.isActive},"title matches DawnLab",windows.contains{($0["kCGWindowName"] as? String ?? "").contains("DawnLab")})
+          exit(windows.isEmpty ? 1 : 0)
+          SWIFT
+          xcrun swiftc "$RUNNER_TEMP/check.swift" -o "$RUNNER_TEMP/check"
+          open -a "$(xcode-select -p | sed 's|/Contents/Developer$||')" "$PWD/DawnLab.xcodeproj"
+          for i in {1..15}; do
+            sleep 3
+            if "$RUNNER_TEMP/check"; then
+              sleep 6
+              "$RUNNER_TEMP/check"
+              osascript -e 'with timeout of 5 seconds' -e 'tell application "Xcode" to return (name of every workspace document) contains "DawnLab.xcodeproj"' -e 'end timeout' || echo "Workspace query unavailable"
+              exit 0
+            fi
+          done
+          exit 1
