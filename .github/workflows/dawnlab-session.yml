@@ -100,4 +100,6 @@ jobs:
           path: ${{ runner.temp }}/one-time-host.pub
           if-no-files-found: error
           retention-days: 1
-          bash ci/dawnlab_session.sh smoke
+      - name: Test a real terminal with non-secret READY text only
+        timeout-minutes: 2
+        run: bash ci/dawnlab_session.sh smoke
