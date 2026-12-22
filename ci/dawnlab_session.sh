@@ -41,20 +41,42 @@ cat > sign <<'ENTRY'
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
+stty echo
+echo 'DawnLab 0.2 | Keyboard check: type READY then press Enter. Do not enter your Apple ID yet.'
+echo '先输入 READY 并按回车。此时不要输入账号密码。'
+while read -r reply; do
+  if [[ "$reply" == READY || "$reply" == ready ]]; then break; fi
+  echo 'Please type READY first. 请只输入 READY 再按回车。'
+done
+[[ "${reply:-}" == READY || "${reply:-}" == ready ]] || exit 1
+unset reply
+echo 'Keyboard OK.'
 if [[ ! -f live ]]; then
   echo 'PASS restricted local terminal'
   exit 0
 fi
 [[ "$SSH_ORIGINAL_COMMAND" =~ ^[a-fA-F0-9]{40}$ ]] || exit 2
 mkdir single-session || exit 3
-trap 'stty echo || true; touch finished' EXIT
-stty -echo
 source ./paths
 echo 'DawnLab 0.2 | one-time Apple development signing'
 echo 'Only continue with a test account. This third-party program will use its login to register this phone and request an Apple development certificate.'
-echo 'This is sideload on the GitHub Mac. Your typing is hidden. Ctrl+C cancels.'
+echo 'Apple ID is visible. Password is hidden. Press Enter after each prompt.'
+echo '账号正常显示，密码不会显示，逐项回车。请勿分享登录界面或验证码。'
 echo 'The Apple session and signing key are local to this temporary machine.'
 echo 'Only the development IPA including the Apple profile is returned.'
+on_exit() {
+  code=$?
+  if [[ $code != 0 ]]; then
+    echo "Login or signing stopped. Please remember only the error code, never share account details."
+    echo "登录或签名未完成，请只记下错误码，不要发送账号信息。按回车可关闭窗口。"
+    read -r -t 70 _ || true
+  else
+    echo 'Signing verified. Press Enter to close.'
+    read -r -t 10 _ || true
+  fi
+  touch finished
+}
+trap on_exit EXIT
 touch login-started
 "$VIRTUAL_ENV/bin/python" -c 'from sideload.cli import main;raise SystemExit(main())' auth login
 touch signed-in
@@ -76,11 +98,13 @@ cleanup() {
 trap cleanup EXIT
 sleep 1
 echo "[127.0.0.1]:42381 $(cat host.pub)" > known
-ssh -tt -F /dev/null -o ConnectTimeout=6 -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-  -o UserKnownHostsFile="$base/known" -i smoke -p 42381 "$user@127.0.0.1" test-command | grep -F 'PASS restricted local terminal'
+printf 'READY\n' | ssh -tt -F /dev/null -o ConnectTimeout=6 -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+  -o UserKnownHostsFile="$base/known" -i smoke -p 42381 "$user@127.0.0.1" test-command > "$base/smoke.log"
+grep -F 'Keyboard OK.' "$base/smoke.log"
+grep -F 'PASS restricted local terminal' "$base/smoke.log"
 echo 'PASS one-time command only; no shell or forwarding'
 if [[ "$1" != live ]]; then exit 0; fi
-echo 'restrict,pty ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKQSXUJFgndu9mdIv9CwMx404vm4TQ/c8gv7S3pXTXUL dawnlab-one-time' > authorized_keys
+echo 'restrict,pty ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH/fCOrQjYGWzQ7SHqBU6nnFTQUAq03UmjubQDK0Hm/d dawnlab-one-time' > authorized_keys
 touch live
 sudo /usr/local/bin/tailscale serve --bg --tcp=4422 tcp://127.0.0.1:42381
 private=1
