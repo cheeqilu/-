@@ -109,14 +109,16 @@ jobs:
         with:
           authkey: ${{ secrets.DAWNLAB_TS_ONCE }}
           hostname: dawnlab-12cc0440
-          args: --accept-dns=false --accept-routes=false
+          args: --accept-dns=false
           version: '1.106.6'
           use-cache: 'false'
           log-mode: quiet
           retry: '1'
       - name: Owner signs DawnLab from a restricted private terminal
         timeout-minutes: 13
-        run: bash ci/dawnlab_session.sh live
+        run: |
+          sudo /usr/local/bin/tailscale set --accept-routes=false --accept-dns=false
+          bash ci/dawnlab_session.sh live
       - name: Save only verified device IPA
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
