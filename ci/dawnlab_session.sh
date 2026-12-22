@@ -41,6 +41,9 @@ cat > sign <<'ENTRY'
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
+source ./paths
+"$VIRTUAL_ENV/bin/python" "$PWD/../apple_connectivity.py" check
+echo 'Apple services reachable. No credentials have been submitted.'
 stty echo
 echo 'DawnLab 0.2 | Keyboard check: type READY then press Enter. Do not enter your Apple ID yet.'
 echo '先输入 READY 并按回车。此时不要输入账号密码。'
