@@ -1,4 +1,4 @@
-name: Check DawnLab keyboard input offline
+name: DawnLab single private signing session
 on:
   push:
     branches: [test/macos-free-sign]
@@ -100,6 +100,29 @@ jobs:
           path: ${{ runner.temp }}/one-time-host.pub
           if-no-files-found: error
           retention-days: 1
-      - name: Test a real terminal with non-secret READY text only
-        timeout-minutes: 2
-        run: bash ci/dawnlab_session.sh smoke
+      - name: Confirm temporary network enrollment is configured
+        env:
+          READY: ${{ secrets.DAWNLAB_TS_ONCE != '' }}
+        run: test "$READY" = true
+      - name: Join the owner's private network temporarily
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        with:
+          authkey: ${{ secrets.DAWNLAB_TS_ONCE }}
+          hostname: dawnlab-8cc06b92
+          args: --accept-dns=false
+          version: '1.106.6'
+          use-cache: 'false'
+          log-mode: quiet
+          retry: '1'
+      - name: Owner signs DawnLab from a restricted private terminal
+        timeout-minutes: 13
+        run: |
+          sudo /usr/local/bin/tailscale set --accept-routes=false --accept-dns=false
+          bash ci/dawnlab_session.sh live
+      - name: Save only verified device IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: DawnLab-0.2-device
+          path: ${{ runner.temp }}/DawnLab-0.2-device.ipa
+          retention-days: 1
+          if-no-files-found: error
