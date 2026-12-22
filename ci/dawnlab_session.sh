@@ -72,7 +72,7 @@ on_exit() {
   if [[ $code != 0 ]]; then
     echo "Login or signing stopped. Please remember only the error code, never share account details."
     echo "登录或签名未完成，请只记下错误码，不要发送账号信息。按回车可关闭窗口。"
-    read -r -t 70 _ || true
+    read -r -t 120 _ || true
   else
     echo 'Signing verified. Press Enter to close.'
     read -r -t 10 _ || true
@@ -81,14 +81,29 @@ on_exit() {
 }
 trap on_exit EXIT
 touch login-started
-"$VIRTUAL_ENV/bin/python" -c 'from sideload.cli import main;raise SystemExit(main())' auth login
+echo '如手机弹出本次登录确认，请核对后允许，按终端提示输入验证码。'
+if "$VIRTUAL_ENV/bin/python" "$PWD/login.py"; then
+  :
+else
+  status=$?
+  [[ "$status" == 10 ]] || exit 1
+  echo '输入 RETRY 并回车可手动重试一次。直接回车结束。'
+  read -r -t 120 choice || exit 1
+  [[ "$choice" == RETRY ]] || exit 1
+  unset choice
+  touch retry-started
+  "$VIRTUAL_ENV/bin/python" "$PWD/../apple_connectivity.py" check
+  "$VIRTUAL_ENV/bin/python" "$PWD/login.py"
+fi
 touch signed-in
 "$VIRTUAL_ENV/bin/python" "$PWD/device.py"
 ENTRY
+bash -n sign
 chmod 700 sign
 printf 'export VIRTUAL_ENV=%q\nexport PATH=%q\nexport PYTHONPATH=%q\n' \
  "$RUNNER_TEMP/venv" "$RUNNER_TEMP/venv/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
  "$RUNNER_TEMP/sideload-f014cf0254dc7b61133c5a676577f15b1cd42038/src" > paths
+cp "$GITHUB_WORKSPACE/ci/dawnlab_login.py" login.py
 cp "$GITHUB_WORKSPACE/ci/dawnlab_device.py" device.py
 /usr/sbin/sshd -t -f "$base/service.conf"
 /usr/sbin/sshd -D -e -f "$base/service.conf" &
@@ -115,9 +130,15 @@ echo "Compare this one-time host fingerprint on the Windows signing terminal:"
 ssh-keygen -lf host.pub
 echo "Ready for one signing session"
 for tick in {1..360}; do
+  for stage in login-started failed-input failed-network failed-native-provider failed-authentication failed-two-factor failed-keychain failed-developer-team retry-started signed-in team-selected signature-produced; do
+    if [[ -f "$stage" && ! -f "reported-$stage" ]]; then
+      echo "Session stage: $stage"
+      touch "reported-$stage"
+    fi
+  done
   if [[ -f finished ]]; then
     if [[ ! -f signed-in ]]; then echo "Apple sign-in did not complete"; exit 1; fi
-    test -s "$RUNNER_TEMP/DawnLab-0.2-device.ipa"
+    if [[ ! -s "$RUNNER_TEMP/DawnLab-0.2-device.ipa" ]]; then echo "Device signing or verification did not complete"; exit 1; fi
     echo "PASS verified development IPA"
     exit 0
   fi

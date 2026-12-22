@@ -81,7 +81,7 @@ jobs:
           PY
       - name: Check one-time signing session
         run: |
-          python3 -m py_compile ci/dawnlab_device.py
+          python3 -m py_compile ci/dawnlab_device.py ci/dawnlab_login.py
           bash -n ci/dawnlab_session.sh
       - name: Test Apple TLS and original macOS resolver settings without an account
         run: |
@@ -113,7 +113,7 @@ jobs:
         uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
         with:
           authkey: ${{ secrets.DAWNLAB_TS_ONCE }}
-          hostname: dawnlab-4f9f7c81
+          hostname: dawnlab-d37d9637
           args: --accept-dns=false
           version: '1.106.6'
           use-cache: 'false'
