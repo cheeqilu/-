@@ -1,4 +1,4 @@
-name: DawnLab private signing test
+name: DawnLab single private signing session
 on:
   push:
     branches: [test/macos-free-sign]
@@ -8,7 +8,7 @@ permissions:
 jobs:
   preflight:
     runs-on: macos-26
-    timeout-minutes: 8
+    timeout-minutes: 21
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -82,4 +82,45 @@ jobs:
       - name: Check one-time signing session
         run: |
           python3 -m py_compile ci/dawnlab_device.py
-          bash ci/dawnlab_session.sh smoke
+          bash -n ci/dawnlab_session.sh
+      - name: Pin the public host key to this run
+        id: host
+        shell: bash
+        run: |
+          umask 077
+          cd "$RUNNER_TEMP"
+          ssh-keygen -q -t ed25519 -C dawnlab -N '' -f one-time-host
+          pub=$(awk '{print $2}' one-time-host.pub | tr '/+' '_-')
+          echo "pub=$pub" >> "$GITHUB_OUTPUT"
+          ssh-keygen -lf one-time-host.pub
+      - name: Publish only the ephemeral public key
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dawnlab-host-${{ steps.host.outputs.pub }}
+          path: ${{ runner.temp }}/one-time-host.pub
+          if-no-files-found: error
+          retention-days: 1
+      - name: Confirm temporary network enrollment is configured
+        env:
+          READY: ${{ secrets.DAWNLAB_TS_ONCE != '' }}
+        run: test "$READY" = true
+      - name: Join the owner's private network temporarily
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c
+        with:
+          authkey: ${{ secrets.DAWNLAB_TS_ONCE }}
+          hostname: dawnlab-12cc0440
+          args: --accept-dns=false --accept-routes=false
+          version: '1.106.6'
+          use-cache: 'false'
+          log-mode: quiet
+          retry: '1'
+      - name: Owner signs DawnLab from a restricted private terminal
+        timeout-minutes: 13
+        run: bash ci/dawnlab_session.sh live
+      - name: Save only verified device IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: DawnLab-0.2-device
+          path: ${{ runner.temp }}/DawnLab-0.2-device.ipa
+          retention-days: 1
+          if-no-files-found: error

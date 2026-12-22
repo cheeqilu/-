@@ -8,7 +8,8 @@ mkdir -m700 "$base"
 cd "$base"
 user=$(id -un)
 [[ "$user" == runner ]]
-ssh-keygen -q -t ed25519 -N '' -f host
+mv "$RUNNER_TEMP/one-time-host" host
+cp "$RUNNER_TEMP/one-time-host.pub" host.pub
 ssh-keygen -q -t ed25519 -N '' -f smoke
 cat > authorized_keys <<EOF
 restrict,pty $(cat smoke.pub)
@@ -51,8 +52,12 @@ stty -echo
 source ./paths
 echo 'DawnLab 0.2 | one-time Apple development signing'
 echo 'Only continue with a test account. This third-party program will use its login to register this phone and request an Apple development certificate.'
-echo 'No password or code should be shared with the chat. Press Ctrl+C to cancel.'
+echo 'This is sideload on the GitHub Mac. Your typing is hidden. Ctrl+C cancels.'
+echo 'The Apple session and signing key are local to this temporary machine.'
+echo 'Only the development IPA including the Apple profile is returned.'
+touch login-started
 "$VIRTUAL_ENV/bin/python" -c 'from sideload.cli import main;raise SystemExit(main())' auth login
+touch signed-in
 "$VIRTUAL_ENV/bin/python" "$PWD/device.py"
 ENTRY
 chmod 700 sign
@@ -66,7 +71,7 @@ server=$!
 private=0
 cleanup() {
   kill "$server" 2>/dev/null || true
-  if [[ $private == 1 ]]; then sudo tailscale serve --tcp=4422 off >/dev/null 2>&1 || true; fi
+  if [[ $private == 1 ]]; then sudo /usr/local/bin/tailscale serve --tcp=4422 off >/dev/null 2>&1 || true; fi
 }
 trap cleanup EXIT
 sleep 1
@@ -77,13 +82,14 @@ echo 'PASS one-time command only; no shell or forwarding'
 if [[ "$1" != live ]]; then exit 0; fi
 echo 'restrict,pty ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKQSXUJFgndu9mdIv9CwMx404vm4TQ/c8gv7S3pXTXUL dawnlab-one-time' > authorized_keys
 touch live
-sudo tailscale serve --bg --tcp=4422 tcp://127.0.0.1:42381
+sudo /usr/local/bin/tailscale serve --bg --tcp=4422 tcp://127.0.0.1:42381
 private=1
 echo "Compare this one-time host fingerprint on the Windows signing terminal:"
 ssh-keygen -lf host.pub
 echo "Ready for one signing session"
 for tick in {1..360}; do
   if [[ -f finished ]]; then
+    if [[ ! -f signed-in ]]; then echo "Apple sign-in did not complete"; exit 1; fi
     test -s "$RUNNER_TEMP/DawnLab-0.2-device.ipa"
     echo "PASS verified development IPA"
     exit 0
