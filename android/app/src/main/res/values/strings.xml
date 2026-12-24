@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">视频闹钟</string>
+    <string name="back_button">返回</string>
+
+    <string name="Sunday_en">周日</string>
+    <string name="Monday_en">周一</string>
+    <string name="Tuesday_en">周二</string>
+    <string name="Wednesday_en">周三</string>
+    <string name="Thursday_en">周四</string>
+    <string name="Friday_en">周五</string>
+    <string name="Saturday_en">周六</string>
+
+    <string name="Sunday_en2">日</string>
+    <string name="Monday_en2">一</string>
+    <string name="Tuesday_en2">二</string>
+    <string name="Wednesday_en2">三</string>
+    <string name="Thursday_en2">四</string>
+    <string name="Friday_en2">五</string>
+    <string name="Saturday_en2">六</string>
+
+    <string name="permission">权限与隐私</string>
+    <string name="no_alarm">还没有闹钟，点右下角的 ＋ 添加</string>
+    <string name="Please_Enter_AlarmName_en">闹钟名称（选填）</string>
+    <string name="alarmEntry">添加闹钟</string>
+
+</resources>
